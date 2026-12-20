@@ -1,0 +1,101 @@
+onclick="goto(1)">↺ Начать заново</button>
+  `;
+  renderNavResult();
+  window.scrollTo({top:0,behavior:'smooth'});
+}
+function renderNavResult(){
+  $('#nav').innerHTML = `<button class="btn secondary" onclick="goto(15)">← Назад</button>
+    <button class="btn" onclick="saveToFile()">💾 Сохранить</button>`;
+}
+
+/* Сохранение результата в файл */
+function saveToFile(){
+  const {menu, shopping, recipes, kbju} = S.result;
+  const people = allPeople();
+  let txt = `МЕНЮ НА НЕДЕЛЮ — ${S.store}\nБюджет: ${S.budget} ₽ · Итого: ${shopping.total} ₽\n\n`;
+  txt += '=== КБЖУ ===\n';
+  people.forEach(p=>{ const k=kbju[p.id]; txt += `${p.name}: ${k.kk} ккал (Б ${k.p} / Ж ${k.f} / У ${k.c})\n`; });
+  txt += '\n=== МЕНЮ ===\n';
+  menu.forEach(d=>{
+    txt += `\n${days[d.day]}:\n`;
+    Object.entries(d.meals).forEach(([m,x])=>{
+      if(!x.dish) return;
+      txt += `  ${mealName(m)}: ${x.dish.name} — ${dishKBJU(x.dish).kk} ккал\n`;
+    });
+  });
+  txt += '\n=== СПИСОК ПОКУПОК ===\n';
+  Object.entries(shopping.groups).forEach(([cat,arr])=>{
+    txt += `\n[${cat}]\n`;
+    arr.forEach(it=> txt += `  ${it.name} — ${it.qty} ${it.unit} — ${it.price} ₽\n`);
+  });
+  txt += `\nИТОГО: ${shopping.total} ₽\n`;
+  txt += '\n=== РЕЦЕПТЫ ===\n';
+  recipes.forEach(d=>{
+    txt += `\n${d.name}\n`;
+    txt += '  Ингредиенты: ' + d.ing.map(i=>`${i[0]} ${i[1]}${i[2]}`).join(', ') + '\n';
+    txt += '  Приготовление:\n' + d.steps.map((s,i)=>`    ${i+1}. ${s}`).join('\n') + '\n';
+  });
+  const blob = new Blob([txt], {type:'text/plain;charset=utf-8'});
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url; a.download = `menu-${S.store}-${new Date().toISOString().slice(0,10)}.txt`;
+  a.click();
+  setTimeout(()=>URL.revokeObjectURL(url), 1000);
+}
+
+/* ============================================================
+   BIND
+   ============================================================ */
+function bindStep(){
+  if(S.step===6) bindStep6();
+  // чипы магазина
+  if(S.step===1){
+    document.querySelectorAll('[data-store]').forEach(el=>{
+      el.onclick = ()=>{ S.store = el.dataset.store; render(); };
+    });
+  }
+  // пол/возраст
+  if(S.step===2){
+    document.querySelectorAll('.p-sex').forEach(el=>{
+      el.onchange = ()=>{
+        const p = [...S.adults,...S.children].find(x=>x.id===el.dataset.pid);
+        if(p) p.sex = el.value;
+      };
+    });
+    document.querySelectorAll('.p-age').forEach(el=>{
+      el.onchange = ()=>{
+        const p = [...S.adults,...S.children].find(x=>x.id===el.dataset.pid);
+        if(p) p.age = +el.value;
+      };
+    });
+  }
+}
+
+/* ============================================================
+   СТАРТ
+   ============================================================ */
+initState();
+render();
+window.goto = goto;
+window.nextStep = nextStep;
+window.render = render;
+window.addPerson = addPerson;
+window.removePerson = removePerson;
+window.toggleMeal = toggleMeal;
+window.togglePerson = togglePerson;
+window.swipe = swipe;
+window.toggleAllergy = toggleAllergy;
+window.toggleDislike = toggleDislike;
+window.toggleEquip = toggleEquip;
+window.setGoal = setGoal;
+window.overrideKB = overrideKB;
+window.toggleDrink = toggleDrink;
+window.setCups = setCups;
+window.setSugar = setSugar;
+window.toggleCookDay = toggleCookDay;
+window.saveToFile = saveToFile;
+window.actLabel = actLabel;
+window.mealName = mealName;
+</script>
+</body>
+</html>
